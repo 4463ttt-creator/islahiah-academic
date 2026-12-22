@@ -84,9 +84,14 @@ export default function App() {
 
   const navItems = [
     { id: 'dashboard', label: 'แดชบอร์ดภาพรวม', icon: LayoutDashboard, adminOnly: false },
-    { id: 'attendance', label: 'ติดตามการเช็คชื่อครู', icon: UserCheck, adminOnly: false },
-    { id: 'students', label: 'สรุปการมาเรียนนักเรียน', icon: BookOpenCheck, adminOnly: false },
-    { id: 'porpor', label: 'ติดตาม ปพ.ออนไลน์', icon: FileCheck2, adminOnly: false },
+    {
+      id: 'attendance',
+      label: user.role === 'admin' ? 'ติดตามการเช็คชื่อครู' : 'การเช็คชื่อของฉัน',
+      icon: UserCheck,
+      adminOnly: false,
+    },
+    { id: 'students', label: 'สรุปการมาเรียนนักเรียน', icon: BookOpenCheck, adminOnly: true },
+    { id: 'porpor', label: 'ติดตาม ปพ.ออนไลน์', icon: FileCheck2, adminOnly: true },
     { id: 'matrix', label: 'ตารางเช็กส่งงานครู', icon: Table2, adminOnly: true },
     {
       id: 'tasks',
@@ -94,7 +99,12 @@ export default function App() {
       icon: ClipboardCheck,
       adminOnly: false,
     },
-    { id: 'calendar', label: 'ปฏิทินกำหนดส่งงาน', icon: Calendar, adminOnly: false },
+    {
+      id: 'calendar',
+      label: user.role === 'admin' ? 'ปฏิทินกำหนดส่งงาน' : 'ปฏิทินส่งงานและโรงเรียน',
+      icon: Calendar,
+      adminOnly: false,
+    },
     { id: 'announcements', label: 'ประกาศวิชาการ', icon: Megaphone, adminOnly: false },
     { id: 'teachers', label: 'จัดการรายชื่อครู', icon: Users, adminOnly: true },
     { id: 'sheets', label: 'เชื่อมต่อ Google Sheets', icon: FileSpreadsheet, adminOnly: true },
@@ -212,8 +222,8 @@ export default function App() {
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
           {activeTab === 'dashboard' && <DashboardView user={user} onNavigate={selectTab} />}
           {activeTab === 'attendance' && <AttendanceView user={user} />}
-          {activeTab === 'students' && <StudentAttendanceView />}
-          {activeTab === 'porpor' && <PorPorView user={user} />}
+          {activeTab === 'students' && user.role === 'admin' && <StudentAttendanceView />}
+          {activeTab === 'porpor' && user.role === 'admin' && <PorPorView user={user} />}
           {activeTab === 'matrix' && user.role === 'admin' && <MatrixView />}
           {activeTab === 'tasks' && <TasksView user={user} />}
           {activeTab === 'calendar' && <CalendarView />}
