@@ -18,9 +18,18 @@ router.post('/login', (req, res) => {
     return res.status(400).json({ error: 'กรุณากรอกชื่อผู้ใช้และรหัสผ่าน' });
   }
 
+  const loginId = String(username)
+    .replace(/[\u200B-\u200D\uFEFF]/g, '')
+    .trim()
+    .toLowerCase();
+
   const user = db
-    .prepare('SELECT * FROM users WHERE username = ?')
-    .get(String(username).trim().toLowerCase());
+    .prepare(
+      `SELECT * FROM users
+       WHERE LOWER(username) = ? OR (email != '' AND LOWER(email) = ?) OR (role = 'admin' AND ? = 'admin')
+       LIMIT 1`
+    )
+    .get(loginId, loginId, loginId);
 
   if (!user || !verifyPassword(String(password), user.password_hash)) {
     return res.status(401).json({ error: 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง' });

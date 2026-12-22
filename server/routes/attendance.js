@@ -494,6 +494,70 @@ router.get('/summary', requireAuth, (req, res) => {
   }
 
   const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+  const isTeacher = req.user.role === 'teacher';
+
+  if (isTeacher) {
+    // Teacher sees ONLY their own attendance records
+    const allRecs = db
+      .prepare(
+        `SELECT * FROM attendance_records
+         ${whereSql}
+         ORDER BY check_date DESC, id DESC`
+      )
+      .all(...params);
+
+    // Find teacher's short name in timetable for accurate matching
+    const ttMatch = db
+      .prepare('SELECT DISTINCT teacher_short, teacher_full FROM timetable_slots')
+      .all()
+      .find((t) => teacherMatches(t.teacher_short, t.teacher_full, req.user.full_name));
+
+    const myShort = ttMatch?.teacher_short || req.user.full_name;
+    const myFull = ttMatch?.teacher_full || req.user.full_name;
+    const myLogs = allRecs.filter((r) => teacherMatches(myShort, myFull, r.teacher_name));
+
+    const distinctRooms = new Set(myLogs.map((r) => r.room_name));
+    const distinctDays = new Set(myLogs.map((r) => r.check_date));
+    const dateCountMap = new Map();
+    for (const r of myLogs) {
+      dateCountMap.set(r.check_date, (dateCountMap.get(r.check_date) || 0) + 1);
+    }
+    const availableDates = Array.from(dateCountMap.entries())
+      .map(([check_date, cnt]) => ({ check_date, cnt }))
+      .sort((a, b) => b.check_date.localeCompare(a.check_date));
+
+    const lastSynced = db
+      .prepare('SELECT MAX(last_synced_at) AS ts FROM attendance_sheets')
+      .get()?.ts;
+
+    return res.json({
+      overall: {
+        total_checks: myLogs.length,
+        total_teachers: 1,
+        active_rooms: distinctRooms.size,
+        total_rooms: distinctRooms.size,
+        latest_date: myLogs[0]?.check_date || null,
+        last_synced_at: lastSynced || null,
+      },
+      byTeacher: myLogs.length
+        ? [
+            {
+              teacher_name: req.user.full_name,
+              check_count: myLogs.length,
+              rooms_count: distinctRooms.size,
+              days_count: distinctDays.size,
+              rooms_list: Array.from(distinctRooms).join(', '),
+              subjects_list: Array.from(new Set(myLogs.map((r) => r.subject).filter(Boolean))).join(', '),
+              last_date: myLogs[0]?.check_date || null,
+              last_timestamp: myLogs[0]?.timestamp_raw || null,
+            },
+          ]
+        : [],
+      byRoom: [],
+      logs: myLogs.slice(0, 200),
+      availableDates,
+    });
+  }
 
   const byTeacher = db
     .prepare(
@@ -728,10 +792,15 @@ router.get('/compliance', requireAuth, (req, res) => {
     )
     .all();
 
+  const isTeacher = req.user.role === 'teacher';
   const slotsByDay = new Map();
   for (const s of allSlots) {
+    if (isTeacher && !teacherMatches(s.teacher_short, s.teacher_full, req.user.full_name)) {
+      continue;
+    }
     if (cleanRoom !== 'ALL' && s.room_name !== cleanRoom) continue;
     if (
+      !isTeacher &&
       cleanTeacher &&
       !s.teacher_short.toLowerCase().includes(cleanTeacher) &&
       !s.teacher_full.toLowerCase().includes(cleanTeacher) &&
