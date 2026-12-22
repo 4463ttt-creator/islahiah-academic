@@ -22,6 +22,7 @@ const WEEKDAYS = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
 
 export default function CalendarView() {
   const [tasks, setTasks] = useState<AcademicTask[]>([]);
+  const [holidays, setHolidays] = useState<Array<{ id: number; holiday_date: string; reason: string }>>([]);
   const [current, setCurrent] = useState(() => {
     const now = new Date();
     return { year: now.getFullYear(), month: now.getMonth() };
@@ -29,7 +30,19 @@ export default function CalendarView() {
 
   useEffect(() => {
     api.get<{ tasks: AcademicTask[] }>('/api/tasks').then((res) => setTasks(res.tasks));
+    api
+      .get<{ holidays: Array<{ id: number; holiday_date: string; reason: string }> }>('/api/attendance/holidays')
+      .then((res) => setHolidays(res.holidays || []))
+      .catch(() => {});
   }, []);
+
+  const holidaysByDate = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const h of holidays) {
+      map.set(h.holiday_date, h.reason);
+    }
+    return map;
+  }, [holidays]);
 
   const tasksByDate = useMemo(() => {
     const map = new Map<string, AcademicTask[]>();
@@ -66,8 +79,8 @@ export default function CalendarView() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900">ปฏิทินกำหนดส่งงานวิชาการ</h2>
-          <p className="text-sm text-slate-500 mt-0.5">ดูภาพรวมวันครบกำหนดส่งงานทั้งหมดในแต่ละเดือน</p>
+          <h2 className="text-2xl font-bold text-slate-900">ปฏิทินกำหนดส่งงานและปฏิทินโรงเรียน</h2>
+          <p className="text-sm text-slate-500 mt-0.5">แสดงวันครบกำหนดส่งงานวิชาการและวันหยุดพิเศษ/กิจกรรมของโรงเรียน</p>
         </div>
         <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-2 py-1.5 shadow-xs">
           <button
@@ -105,10 +118,11 @@ export default function CalendarView() {
               day
             ).padStart(2, '0')}`;
             const dayTasks = tasksByDate.get(dateStr) || [];
+            const holidayReason = holidaysByDate.get(dateStr);
             const isToday = dateStr === todayStr;
 
             return (
-              <div key={dateStr} className="min-h-[96px] p-2 align-top">
+              <div key={dateStr} className={`min-h-[96px] p-2 align-top ${holidayReason ? 'bg-amber-50/40' : ''}`}>
                 <div className="flex items-center justify-between mb-1">
                   <span
                     className={`text-xs font-semibold w-6 h-6 flex items-center justify-center rounded-full ${
@@ -119,6 +133,14 @@ export default function CalendarView() {
                   </span>
                 </div>
                 <div className="space-y-1">
+                  {holidayReason && (
+                    <div
+                      title={`วันหยุด/กิจกรรมโรงเรียน: ${holidayReason}`}
+                      className="text-[11px] leading-tight px-1.5 py-1 rounded-md truncate font-semibold bg-amber-100 text-amber-900 border border-amber-200"
+                    >
+                      หยุด: {holidayReason}
+                    </div>
+                  )}
                   {dayTasks.map((t) => {
                     const pr = PRIORITY_META[t.priority] || PRIORITY_META.normal;
                     return (

@@ -52,14 +52,14 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
           )}
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1.5">ชื่อผู้ใช้ (Username)</label>
+            <label className="block text-sm font-medium text-slate-700 mb-1.5">อีเมลครู / ชื่อผู้ใช้</label>
             <div className="relative">
               <UserIcon className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="เช่น admin หรือ t01"
+                placeholder="เช่น sonsamara@gmail.com"
                 required
                 className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
               />
@@ -90,11 +90,11 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
           </button>
 
           <div className="pt-3 border-t border-slate-100">
-            <p className="text-xs text-slate-500 text-center mb-2.5">ทดลองเข้าใช้งานด้วยบัญชีตัวอย่าง</p>
+            <p className="text-xs text-slate-500 text-center mb-2.5">ทดลองเข้าใช้งาน (รหัสผ่านครูเริ่มต้น 123456)</p>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => fillDemo('admin', 'admin1234')}
+                onClick={() => fillDemo('4463ttt@gmail.com', 'admin1234')}
                 className="flex items-center justify-center gap-1.5 text-xs font-medium py-2 px-3 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200/70 transition cursor-pointer"
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
@@ -102,11 +102,11 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
               </button>
               <button
                 type="button"
-                onClick={() => fillDemo('t01', '123456')}
+                onClick={() => fillDemo('sonsamara@gmail.com', '123456')}
                 className="flex items-center justify-center gap-1.5 text-xs font-medium py-2 px-3 rounded-xl bg-teal-50 text-teal-700 hover:bg-teal-100 border border-teal-200/70 transition cursor-pointer"
               >
                 <Users className="w-3.5 h-3.5" />
-                ครูผู้สอน (t01)
+                ครูผู้สอน (ตัวอย่าง)
               </button>
             </div>
           </div>

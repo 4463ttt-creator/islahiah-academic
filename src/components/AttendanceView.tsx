@@ -225,6 +225,8 @@ export default function AttendanceView({ user }: { user: User }) {
     await loadAll(false);
   }
 
+  const isTeacher = user.role === 'teacher';
+
   const displayedComplianceTeachers = (compliance?.byTeacher || []).filter(
     (t) => !onlyIncomplete || t.missed > 0
   );
@@ -236,10 +238,14 @@ export default function AttendanceView({ user }: { user: User }) {
         <div>
           <h2 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
             <UserCheck className="w-6 h-6 text-indigo-600" />
-            ติดตามการเช็คชื่อของครู (เทียบตารางสอนจริง)
+            {isTeacher
+              ? `การเช็คชื่อของฉัน — ${user.full_name}`
+              : 'ติดตามการเช็คชื่อของครู (เทียบตารางสอนจริง)'}
           </h2>
           <p className="text-sm text-slate-500 mt-0.5">
-            โรงเรียนอิสลาฮียะห์ • ชีตเช็คชื่อเทอม 2 (16 ห้อง) เทียบตารางสอนจริง • <b>นับตั้งแต่วันที่ 18 พ.ย. 2569 เป็นต้นไป</b>
+            {isTeacher
+              ? 'แสดงเฉพาะคาบสอนและประวัติการเช็คชื่อของคุณครูเทียบตารางสอนจริง • นับตั้งแต่วันที่ 18 พ.ย. 2569 เป็นต้นไป'
+              : 'โรงเรียนอิสลาฮียะห์ • ชีตเช็คชื่อเทอม 2 (16 ห้อง) เทียบตารางสอนจริง • นับตั้งแต่วันที่ 18 พ.ย. 2569 เป็นต้นไป'}
           </p>
         </div>
         <button
@@ -305,16 +311,18 @@ export default function AttendanceView({ user }: { user: User }) {
 
       {/* Filters */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-            placeholder="ค้นหาชื่อครู หรือ ชื่อวิชา..."
-            className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          />
-        </div>
+        {!isTeacher && (
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              placeholder="ค้นหาชื่อครู หรือ ชื่อวิชา..."
+              className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+        )}
         <div className="flex flex-wrap gap-2">
           <select
             value={dateFilter}
@@ -337,18 +345,20 @@ export default function AttendanceView({ user }: { user: User }) {
             title="เลือกวันที่เฉพาะเพื่อตรวจรายวัน"
           />
 
-          <select
-            value={roomFilter}
-            onChange={(e) => setRoomFilter(e.target.value)}
-            className="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
-          >
-            <option value="ALL">ทุกห้องเรียน</option>
-            {data?.byRoom.map((r) => (
-              <option key={r.room_name} value={r.room_name}>
-                ห้อง {r.room_name}
-              </option>
-            ))}
-          </select>
+          {!isTeacher && (
+            <select
+              value={roomFilter}
+              onChange={(e) => setRoomFilter(e.target.value)}
+              className="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+            >
+              <option value="ALL">ทุกห้องเรียน</option>
+              {data?.byRoom.map((r) => (
+                <option key={r.room_name} value={r.room_name}>
+                  ห้อง {r.room_name}
+                </option>
+              ))}
+            </select>
+          )}
 
           {(dateFilter || roomFilter !== 'ALL' || searchText) && (
             <button
@@ -376,30 +386,34 @@ export default function AttendanceView({ user }: { user: User }) {
           }`}
         >
           <AlertTriangle className="w-4 h-4" />
-          ตรวจเช็คไม่ครบ (เทียบตารางสอน)
+          {isTeacher ? 'คาบที่ยังขาดเช็คของฉัน' : 'ตรวจเช็คไม่ครบ (เทียบตารางสอน)'}
         </button>
-        <button
-          onClick={() => setSubTab('teachers')}
-          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer transition ${
-            subTab === 'teachers'
-              ? 'bg-indigo-600 text-white shadow-sm'
-              : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-          }`}
-        >
-          <UserCheck className="w-4 h-4" />
-          สรุปการเช็คชื่อจริง ({data?.byTeacher.length ?? 0})
-        </button>
-        <button
-          onClick={() => setSubTab('rooms')}
-          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer transition ${
-            subTab === 'rooms'
-              ? 'bg-indigo-600 text-white shadow-sm'
-              : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-          }`}
-        >
-          <School className="w-4 h-4" />
-          รายห้องเรียน ({data?.byRoom.length ?? 0})
-        </button>
+        {!isTeacher && (
+          <>
+            <button
+              onClick={() => setSubTab('teachers')}
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer transition ${
+                subTab === 'teachers'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              <UserCheck className="w-4 h-4" />
+              สรุปการเช็คชื่อจริง ({data?.byTeacher.length ?? 0})
+            </button>
+            <button
+              onClick={() => setSubTab('rooms')}
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer transition ${
+                subTab === 'rooms'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              <School className="w-4 h-4" />
+              รายห้องเรียน ({data?.byRoom.length ?? 0})
+            </button>
+          </>
+        )}
         <button
           onClick={() => setSubTab('logs')}
           className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer transition ${
@@ -409,7 +423,7 @@ export default function AttendanceView({ user }: { user: User }) {
           }`}
         >
           <ListChecks className="w-4 h-4" />
-          ประวัติเช็คชื่อรายคาบ ({data?.logs.length ?? 0})
+          {isTeacher ? `ประวัติการเช็คชื่อของฉัน (${data?.logs.length ?? 0})` : `ประวัติเช็คชื่อรายคาบ (${data?.logs.length ?? 0})`}
         </button>
       </div>
 
@@ -479,7 +493,7 @@ export default function AttendanceView({ user }: { user: User }) {
                 ) : (
                   <div className="divide-y divide-slate-100">
                     {displayedComplianceTeachers.map((t) => {
-                      const isExpanded = expandedTeacher === t.teacher_short;
+                      const isExpanded = isTeacher ? true : expandedTeacher === t.teacher_short;
                       const barColor =
                         t.rate >= 90
                           ? 'bg-emerald-500'
